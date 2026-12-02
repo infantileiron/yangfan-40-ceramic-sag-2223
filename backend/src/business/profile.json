@@ -1,0 +1,41 @@
+{
+  "title": "沉湾陶造·吊坯试烧罕见塌垂复验",
+  "subtitle": "按窑道拟合高挠度尾部并用独立托盘校验，按整托生成吊坯复验单。",
+  "team": "沉湾陶造试制组 · 10 人，负责制品吊坯的模拟试烧和冷却后挠度检查。",
+  "workflow": "出窑后，试制员按窑道和托盘穴位扫描冷却吊坯的下垂量。高读数很少出现，班组需要判断哪些坯件可按常规排队、哪些情况要隔离整托复验。",
+  "pain_points": ["只看常见读数的均值会忽略少量极端塌垂。","同一托盘的测点共享窑内条件，需按整托留出做验证。","仅给单件排序容易漏掉同托的其他穴位，重复搬运也会耽搁复验。"],
+  "upstream": "上传固定测量规程下的挠度、穴位、托盘、窑道和用途记录。",
+  "downstream": "将隔离整托、优先复验和校验偏差的托盘派给试制复验与量测班。",
+  "labels": {"datasets":"吊坯挠度记录","runs":"尾部风险验算","results":"穴位挠度复验","handoff":"窑道托盘派单","input":"冷却挠度 CSV","action":"计算复验优先级"},
+  "algorithm": "广义 Pareto 超阈峰值模型与独立托盘尾部验证",
+  "method": "按窑道取历史拟合挠度的 80% 分位数 u，并用最大似然拟合 x−u>0 的广义 Pareto 尺度与形状，位置固定为 0。无条件尾概率是观察到的超阈频率乘以 Pareto 生存概率。阈值以下留空。用各模型的 12% 与 6% 尾概率反推两个独立截点，检查留出测点超过截点的频率，其单次 90% Wilson 区间须覆盖各自的模型目标；两个检验仅用作漂移筛查。任一失败先安排窑道复查。其余低于或等于复验概率线四分之一的坯件隔离整托，高于该值但未超过复验线的坯件优先复验。两组整托完全分开，Wilson 口径未估计托盘内相关性，也不验证更极端分位的外推精度。",
+  "seed_name": "沉湾_吊坯挠度试烧托盘_2026-11-29.csv",
+  "scenario": ["08:00 试制员导出沉湾_吊坯挠度试烧托盘_2026-11-29.csv。","08:20 核对 D-02 和 D-05 各有 320 条拟合记录与 160 条独立校验记录。","08:35 提交 3.5% 单点尾概率复验线。","08:45 核对 D-02 的 SW-T201 极低尾概率和 SW-T202 优先复验。","09:00 将 D-05 的 SW-T501 交量测班比对独立校验批偏差。","09:20 复核员签发高优先级穴位并移交托盘清单。"],
+  "columns": [
+    {"key":"sample_id","label":"吊坯测次编号","type":"text"},
+    {"key":"lane","label":"试烧窑道","type":"text"},
+    {"key":"tray","label":"托盘编号","type":"text"},
+    {"key":"pocket","label":"托盘穴位","type":"number","min":1,"max":80},
+    {"key":"stage","label":"录入用途","type":"text","choices":["历史拟合","独立校验","待复验"]},
+    {"key":"sag_mm","label":"冷却下垂（mm）","type":"number","min":0,"max":100}
+  ],
+  "parameter": {"key":"priority_probability","label":"优先复验尾概率线","default":0.035,"min":0.005,"max":0.06,"step":0.005,"description":"尾概率越低越罕见。每个窑道均须先通过独立校验。"},
+  "result_columns": [
+    {"key":"sample_id","label":"吊坯测次"},{"key":"lane","label":"窑道"},{"key":"tray","label":"托盘"},{"key":"pocket","label":"穴位"},
+    {"key":"sag_mm","label":"冷却下垂（mm）"},{"key":"threshold_mm","label":"拟合超阈线（mm）"},
+    {"key":"tail_probability","label":"无条件上尾概率"},{"key":"calibrated","label":"窑道独立校验"}, {"key":"decision","label":"复验决定"}
+  ],
+  "chart": {"key":"sag_mm","label":"冷却挠度实测（mm）"},
+  "verification": {
+    "path":"/api/domain/sag-tray-dispatch/{run_id}",
+    "assertions":[
+      {"sample_id":"SW-201-01","key":"decision","value":"隔离整托"},
+      {"sample_id":"SW-201-01","key":"tail_probability","min":0.0001,"max":0.004},
+      {"sample_id":"SW-202-01","key":"decision","value":"优先复验"},
+      {"sample_id":"SW-203-01","key":"decision","value":"常规复验"},
+      {"sample_id":"SW-201-02","key":"tail_probability","value":null},
+      {"sample_id":"SW-501-01","key":"calibrated","value":false},
+      {"sample_id":"SW-501-01","key":"decision","value":"校验偏差待复查"}
+    ]
+  }
+}
