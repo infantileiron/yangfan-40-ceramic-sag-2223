@@ -15,6 +15,9 @@ def analyze(rows, parameter):
             "lane": lane_id, "threshold_mm": round(model.threshold, 5),
             "tail_fraction": model.rate, "training_points": len(lane.fit), "exceedances": model.exceedances,
             "gpd_shape": round(model.shape, 6), "gpd_scale_mm": round(model.scale, 6),
+            "level_mm": round(model.level(parameter), 5) if parameter <= model.rate else None,
+            "verification_line_mm": round(model.level(parameter), 5)
+            if all(item["calibrated"] for item in checks) and parameter <= model.rate else None,
             "diagnostics": checks, "calibrated": all(item["calibrated"] for item in checks),
         })
     scored.sort(key=lambda row: (ACTIONS.index(row["decision"]), -row["sag_mm"], row["sample_id"]))
